@@ -1,7 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using MoneyTransfer.Controllers;
+using MoneyTransfer.Dto;
 using MoneyTransfer.Models;
-using MoneyTransfer.Repositories;
+using MoneyTransfer.Services;
 using Moq;
 
 namespace MoneyTransferTests.UnitTests.Controllers;
@@ -11,23 +12,25 @@ public class AccountsControllerTest
     [Fact]
     public void ItCreatesAnAccount()
     {
-        var account = new Account()
+        var accountDto = new AccountDto()
         {
-            Id = Guid.NewGuid(),
             AccountBalance = 1000.00m,
             AccountType = AccountType.Student,
             UserId = Guid.NewGuid()
         };
-
-        var mockRepo = new Mock<IAccountRepository>();
-        mockRepo.Setup(r => r.Add(It.IsAny<Account>())).Verifiable();
-        mockRepo.Setup(r => r.SaveChanges()).Verifiable();
-
-        var controller = new AccountsController(mockRepo.Object);
-        var response = controller.Create(account);
+        var account = new Account()
+        {
+            Id = Guid.NewGuid(),
+            AccountBalance = accountDto.AccountBalance,
+            AccountType = accountDto.AccountType,
+            UserId = accountDto.UserId
+        };
+        var mockService = new Mock<IAccountService>();
+        mockService.Setup(s => s.Create(It.IsAny<AccountDto>())).Returns(account).Verifiable();
+        var controller = new AccountsController(mockService.Object);
+        var response = controller.Create(accountDto);
         var result = Assert.IsType<CreatedAtActionResult>(response.Result);
         Assert.Equal(201, result.StatusCode);
-        mockRepo.Verify(r => r.Add(It.IsAny<Account>()), Times.Once);
-        mockRepo.Verify(r => r.SaveChanges(), Times.Once);
+        mockService.Verify(s => s.Create(It.IsAny<AccountDto>()), Times.Once);
     }
 }

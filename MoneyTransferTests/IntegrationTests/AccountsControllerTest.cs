@@ -19,17 +19,21 @@ public class AccountsControllerTests : IClassFixture<WebApplicationFactory<Progr
         _client = factory.CreateClient();
     }
 
-    public async Task TruncateAccountsTableAsync()
+    public async Task TruncateTablesAsync()
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<MoneyTransfer.FinancialSolutionsDbContext>();
-        await db.Database.ExecuteSqlRawAsync("DELETE FROM Accounts");
-        await db.Database.ExecuteSqlRawAsync("ALTER TABLE Accounts AUTO_INCREMENT = 1");
+        await db.Database.ExecuteSqlRawAsync("SET FOREIGN_KEY_CHECKS = 0;");
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM Accounts;");
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM Users;");
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE Accounts AUTO_INCREMENT = 1;");
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE Users AUTO_INCREMENT = 1;");
+        await db.Database.ExecuteSqlRawAsync("SET FOREIGN_KEY_CHECKS = 1;");
     }
 
     public async Task InitializeAsync()
     {
-        await TruncateAccountsTableAsync();
+        await TruncateTablesAsync();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -50,9 +54,9 @@ public class AccountsControllerTests : IClassFixture<WebApplicationFactory<Progr
         return created!.Id;
     }
 
-    private static Account TestAccountObject(Guid userId)
+    private static AccountDto TestAccountDto(Guid userId)
     {
-        return new Account
+        return new AccountDto
         {
             AccountBalance = 500.00m,
             AccountType = AccountType.Student,
@@ -64,8 +68,8 @@ public class AccountsControllerTests : IClassFixture<WebApplicationFactory<Progr
     public async Task GetAll_ReturnsOkAndAccounts()
     {
         var userId = await CreateTestUserAndGetIdAsync();
-        var newAccount = TestAccountObject(userId);
-        var createResponse = await _client.PostAsJsonAsync("/api/accounts", newAccount);
+        var newAccountDto = TestAccountDto(userId);
+        var createResponse = await _client.PostAsJsonAsync("/api/accounts", newAccountDto);
         createResponse.EnsureSuccessStatusCode();
         var response = await _client.GetAsync("/api/accounts");
         response.EnsureSuccessStatusCode();
@@ -79,8 +83,8 @@ public class AccountsControllerTests : IClassFixture<WebApplicationFactory<Progr
     public async Task GetAccountById_ReturnsCorrectAccount()
     {
         var userId = await CreateTestUserAndGetIdAsync();
-        var newAccount = TestAccountObject(userId);
-        var createResponse = await _client.PostAsJsonAsync("/api/accounts", newAccount);
+        var newAccountDto = TestAccountDto(userId);
+        var createResponse = await _client.PostAsJsonAsync("/api/accounts", newAccountDto);
         createResponse.EnsureSuccessStatusCode();
         var createdAccount = await createResponse.Content.ReadFromJsonAsync<Account>();
         var getResponse = await _client.GetAsync($"/api/accounts/{createdAccount.Id}");
@@ -88,23 +92,23 @@ public class AccountsControllerTests : IClassFixture<WebApplicationFactory<Progr
         var fetchedAccount = await getResponse.Content.ReadFromJsonAsync<Account>();
         Assert.NotNull(fetchedAccount);
         Assert.Equal(createdAccount.Id, fetchedAccount.Id);
-        Assert.Equal(newAccount.AccountBalance, fetchedAccount.AccountBalance);
-        Assert.Equal(newAccount.AccountType, fetchedAccount.AccountType);
-        Assert.Equal(newAccount.UserId, fetchedAccount.UserId);
+        Assert.Equal(newAccountDto.AccountBalance, fetchedAccount.AccountBalance);
+        Assert.Equal(newAccountDto.AccountType, fetchedAccount.AccountType);
+        Assert.Equal(newAccountDto.UserId, fetchedAccount.UserId);
     }
     
     [Fact]
     public async Task CreateAccount_ReturnsCreatedAtAction()
     {
         var userId = await CreateTestUserAndGetIdAsync();
-        var newAccount = TestAccountObject(userId);
-        var response = await _client.PostAsJsonAsync("/api/accounts", newAccount);
+        var newAccountDto = TestAccountDto(userId);
+        var response = await _client.PostAsJsonAsync("/api/accounts", newAccountDto);
         response.EnsureSuccessStatusCode();
         var createdAccount = await response.Content.ReadFromJsonAsync<Account>();
         Assert.NotNull(createdAccount);
-        Assert.Equal(newAccount.AccountBalance, createdAccount.AccountBalance);
-        Assert.Equal(newAccount.AccountType, createdAccount.AccountType);
-        Assert.Equal(newAccount.UserId, createdAccount.UserId);
+        Assert.Equal(newAccountDto.AccountBalance, createdAccount.AccountBalance);
+        Assert.Equal(newAccountDto.AccountType, createdAccount.AccountType);
+        Assert.Equal(newAccountDto.UserId, createdAccount.UserId);
         Assert.NotEqual(Guid.Empty, createdAccount.Id);
         Assert.Equal(201, (int)response.StatusCode);
     }
@@ -113,14 +117,17 @@ public class AccountsControllerTests : IClassFixture<WebApplicationFactory<Progr
     public async Task UpdateAccount_ReturnsOkAndUpdatedAccount()
     {
         var userId = await CreateTestUserAndGetIdAsync();
-        var newAccount = TestAccountObject(userId);
-        var createResponse = await _client.PostAsJsonAsync("/api/accounts", newAccount);
+        var newAccountDto = TestAccountDto(userId);
+        var createResponse = await _client.PostAsJsonAsync("/api/accounts", newAccountDto);
         createResponse.EnsureSuccessStatusCode();
         var createdAccount = await createResponse.Content.ReadFromJsonAsync<Account>();
-        createdAccount.AccountBalance = 200.00m;
-        createdAccount.AccountType = AccountType.Student;
-        createdAccount.UserId = userId;
-        var updateResponse = await _client.PutAsJsonAsync($"/api/accounts/{createdAccount.Id}", createdAccount);
+        var updateDto = new AccountDto
+        {
+            AccountBalance = 200.00m,
+            AccountType = AccountType.Student,
+            UserId = userId
+        };
+        var updateResponse = await _client.PutAsJsonAsync($"/api/accounts/{createdAccount.Id}", updateDto);
         updateResponse.EnsureSuccessStatusCode();
     }
     
@@ -147,8 +154,8 @@ public class AccountsControllerTests : IClassFixture<WebApplicationFactory<Progr
     public async Task PartialUpdateAccount_UpdatesSpecifiedFields()
     {
         var userId = await CreateTestUserAndGetIdAsync();
-        var newAccount = TestAccountObject(userId);
-        var createResponse = await _client.PostAsJsonAsync("/api/accounts", newAccount);
+        var newAccountDto = TestAccountDto(userId);
+        var createResponse = await _client.PostAsJsonAsync("/api/accounts", newAccountDto);
         createResponse.EnsureSuccessStatusCode();
         var createdAccount = await createResponse.Content.ReadFromJsonAsync<Account>();
         var patchDto = new AccountPatchDto()
@@ -161,8 +168,8 @@ public class AccountsControllerTests : IClassFixture<WebApplicationFactory<Progr
         getResponse.EnsureSuccessStatusCode();
         var updatedAccount = await getResponse.Content.ReadFromJsonAsync<Account>();
         Assert.Equal(150.00m, updatedAccount.AccountBalance);
-        Assert.Equal(newAccount.AccountType, updatedAccount.AccountType);
-        Assert.Equal(newAccount.UserId, updatedAccount.UserId);
+        Assert.Equal(newAccountDto.AccountType, updatedAccount.AccountType);
+        Assert.Equal(newAccountDto.UserId, updatedAccount.UserId);
     }
     
     [Fact]
@@ -170,8 +177,8 @@ public class AccountsControllerTests : IClassFixture<WebApplicationFactory<Progr
     {
         // Arrange: create a new account
         var userId = await CreateTestUserAndGetIdAsync();
-        var newAccount = TestAccountObject(userId);
-        var createResponse = await _client.PostAsJsonAsync("/api/accounts", newAccount);
+        var newAccountDto = TestAccountDto(userId);
+        var createResponse = await _client.PostAsJsonAsync("/api/accounts", newAccountDto);
         createResponse.EnsureSuccessStatusCode();
         var createdAccount = await createResponse.Content.ReadFromJsonAsync<Account>();
     
