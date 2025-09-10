@@ -1,10 +1,11 @@
 using MoneyTransfer.Dto;
 using MoneyTransfer.Models;
 using MoneyTransfer.Repositories;
+using MoneyTransfer.Models.Exceptions;
 
 namespace MoneyTransfer.Services;
 
-public class AccountService(IAccountRepository repository) : IAccountService
+public class AccountService(IAccountRepository repository, IUserRepository userRepository) : IAccountService
 {
     public IEnumerable<Account> GetAll()
     {
@@ -18,6 +19,8 @@ public class AccountService(IAccountRepository repository) : IAccountService
 
     public Account Create(AccountDto accountDto)
     {
+        var user = userRepository.GetById(accountDto.UserId);
+        if (user == null) throw new UserNotFoundException($"User with ID {accountDto.UserId} not found.");
         var account = new Account
         {
             Id = Guid.NewGuid(),
@@ -33,7 +36,9 @@ public class AccountService(IAccountRepository repository) : IAccountService
     public bool Update(Guid id, AccountDto accountDto)
     {
         var account = repository.GetById(id);
-        if (account == null) return false;
+        if (account == null) throw new AccountNotFoundException($"Account with ID {id} not found.");
+        var user = userRepository.GetById(accountDto.UserId);
+        if (user == null) throw new UserNotFoundException($"User with ID {accountDto.UserId} not found.");
         account.AccountBalance = accountDto.AccountBalance;
         account.AccountType = accountDto.AccountType;
         account.UserId = accountDto.UserId;
@@ -45,7 +50,7 @@ public class AccountService(IAccountRepository repository) : IAccountService
     public bool UpdatePartial(Guid id, AccountPatchDto accountPatchDto)
     {
         var account = repository.GetById(id);
-        if (account == null) return false;
+        if (account == null) throw new AccountNotFoundException($"Account with ID {id} not found.");
         if (accountPatchDto.AccountBalance.HasValue)
             account.AccountBalance = accountPatchDto.AccountBalance.Value;
         if (accountPatchDto.AccountType.HasValue)
@@ -60,7 +65,7 @@ public class AccountService(IAccountRepository repository) : IAccountService
     public bool Delete(Guid id)
     {
         var account = repository.GetById(id);
-        if (account == null) return false;
+        if (account == null) throw new AccountNotFoundException($"Account with ID {id} not found.");
         repository.Delete(account);
         repository.SaveChanges();
         return true;

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using MoneyTransfer.Dto;
 using MoneyTransfer.Models;
 using MoneyTransfer.Services;
+using MoneyTransfer.Models.Exceptions;
 
 namespace MoneyTransfer.Controllers;
 
@@ -26,31 +27,60 @@ public class AccountsController(IAccountService service) : ControllerBase
     [HttpPost]
     public ActionResult<Account> Create(AccountDto accountDto)
     {
-        var createdAccount = service.Create(accountDto);
-        return CreatedAtAction(nameof(GetById), new { id = createdAccount.Id }, createdAccount);
+        try
+        {
+            var createdAccount = service.Create(accountDto);
+            return CreatedAtAction(nameof(GetById), new { id = createdAccount.Id }, createdAccount);
+        }
+        catch (UserNotFoundException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     [HttpPut("{id:guid}")]
     public IActionResult Update(Guid id, AccountDto accountDto)
     {
-        var success = service.Update(id, accountDto);
-        if (!success) return NotFound();
-        return NoContent();
+        try
+        {
+            service.Update(id, accountDto);
+            return NoContent();
+        }
+        catch (AccountNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (UserNotFoundException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
     
     [HttpPatch("{id:guid}")]
     public IActionResult UpdatePartial(Guid id, [FromBody] AccountPatchDto accountPatchDto)
     {
-        var success = service.UpdatePartial(id, accountPatchDto);
-        if (!success) return NotFound();
-        return NoContent();
+        try
+        {
+            service.UpdatePartial(id, accountPatchDto);
+            return NoContent();
+        }
+        catch (AccountNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
     }
 
     [HttpDelete("{id:guid}")]
     public IActionResult Delete(Guid id)
     {
-        var success = service.Delete(id);
-        if (!success) return NotFound();
-        return NoContent();
+        try
+        {
+            service.Delete(id);
+            return NoContent();
+        }
+        catch (AccountNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
     }
 }
