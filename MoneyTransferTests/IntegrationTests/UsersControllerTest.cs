@@ -3,11 +3,13 @@ using System.Net.Http.Json;
 using MoneyTransfer.Models;
 using MoneyTransfer.Dto;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Xunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 
 namespace MoneyTransferTests.IntegrationTests;
 
+[Collection("Integration")]
 public class UsersControllerTest : IClassFixture<WebApplicationFactory<Program>>, IAsyncLifetime
 {
     private readonly HttpClient _client;
@@ -19,14 +21,21 @@ public class UsersControllerTest : IClassFixture<WebApplicationFactory<Program>>
         _client = factory.CreateClient();
     }
 
-    // Truncate Users table before each test
+    // Truncate Users and Accounts tables before each test (single batch, FK checks disabled)
     private async Task TruncateUsersTableAsync()
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<MoneyTransfer.FinancialSolutionsDbContext>();
-        await db.Database.ExecuteSqlRawAsync("DELETE FROM Users");
-        // Optionally reset auto-increment (for MySQL):
-        await db.Database.ExecuteSqlRawAsync("ALTER TABLE Users AUTO_INCREMENT = 1");
+        var sql = @"SET FOREIGN_KEY_CHECKS = 0; TRUNCATE TABLE Accounts; TRUNCATE TABLE Users; SET FOREIGN_KEY_CHECKS = 1;";
+        await db.Database.OpenConnectionAsync();
+        try
+        {
+            await db.Database.ExecuteSqlRawAsync(sql);
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
+        }
     }
 
     public async Task InitializeAsync()

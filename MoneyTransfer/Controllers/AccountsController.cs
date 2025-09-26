@@ -1,76 +1,59 @@
 using Microsoft.AspNetCore.Mvc;
 using MoneyTransfer.Dto;
 using MoneyTransfer.Models;
-using MoneyTransfer.Repositories;
+using MoneyTransfer.Services;
 
 namespace MoneyTransfer.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class AccountsController(IAccountRepository repository) : ControllerBase
+public class AccountsController(IAccountService accountService) : ControllerBase
 {
     [HttpGet]
-    public ActionResult<IEnumerable<Account>> GetAll()
+    public ActionResult<IEnumerable<AccountDto>> GetAll()
     {
-        return Ok(repository.GetAll());
+        var accounts = accountService.GetAll();
+        return Ok(accounts);
     }
 
     [HttpGet("{id:guid}")]
-    public ActionResult<Account> GetById(Guid id)
+    public ActionResult<AccountDto> GetById(Guid id)
     {
-        var account = repository.GetById(id);
+        var account = accountService.GetById(id);
         if (account == null) return NotFound();
         return Ok(account);
     }
 
     [HttpPost]
-    public ActionResult<Account> Create(Account account)
+    public ActionResult<AccountDto> Create(Account account)
     {
         account.Id = Guid.NewGuid();
-        repository.Add(account);
-        repository.SaveChanges();
-        return CreatedAtAction(nameof(GetById), new { id = account.Id }, account);
+        var dto = accountService.Add(account);
+        return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
     }
 
     [HttpPut("{id:guid}")]
     public IActionResult Update(Guid id, Account updatedAccount)
     {
-        var account = repository.GetById(id);
-        if (account == null) return NotFound();
-
-        account.AccountBalance = updatedAccount.AccountBalance;
-        account.AccountType = updatedAccount.AccountType;
-        account.UserId = updatedAccount.UserId;
-
-        repository.Update(account);
-        repository.SaveChanges();
+        var dto = accountService.Update(id, updatedAccount);
+        if (dto == null) return NotFound();
         return NoContent();
     }
-    
+
     [HttpPatch("{id:guid}")]
     public IActionResult UpdatePartial(Guid id, [FromBody] AccountPatchDto accountPatchDto)
     {
-        var account = repository.GetById(id);
-        if (account == null) return NotFound();
-
-        if (accountPatchDto.AccountBalance.HasValue)
-            account.AccountBalance = accountPatchDto.AccountBalance.Value;
-        if (accountPatchDto.AccountType.HasValue)
-            account.AccountType = accountPatchDto.AccountType.Value;
-        if (accountPatchDto.UserId.HasValue)
-            account.UserId = accountPatchDto.UserId.Value;
-        repository.Update(account);
-        repository.SaveChanges();
+        var updated = accountService.UpdatePartial(id, accountPatchDto);
+        if (!updated) return NotFound();
         return NoContent();
     }
 
     [HttpDelete("{id:guid}")]
     public IActionResult Delete(Guid id)
     {
-        var account = repository.GetById(id);
+        var account = accountService.GetById(id);
         if (account == null) return NotFound();
-        repository.Delete(account);
-        repository.SaveChanges();
+        accountService.Delete(id);
         return NoContent();
     }
 }

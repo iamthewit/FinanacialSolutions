@@ -5,9 +5,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using MoneyTransfer.Dto;
 using MoneyTransfer.Models;
+using Xunit;
 
 namespace MoneyTransferTests.IntegrationTests;
 
+[Collection("Integration")]
 public class AccountsControllerTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncLifetime
 {
     private readonly HttpClient _client;
@@ -23,8 +25,17 @@ public class AccountsControllerTests : IClassFixture<WebApplicationFactory<Progr
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<MoneyTransfer.FinancialSolutionsDbContext>();
-        await db.Database.ExecuteSqlRawAsync("DELETE FROM Accounts");
-        await db.Database.ExecuteSqlRawAsync("ALTER TABLE Accounts AUTO_INCREMENT = 1");
+        // Run the reset as a single batch on an explicit connection to avoid lock/deadlock issues.
+        var sql = @"SET FOREIGN_KEY_CHECKS = 0; TRUNCATE TABLE Accounts; TRUNCATE TABLE Users; SET FOREIGN_KEY_CHECKS = 1;";
+        await db.Database.OpenConnectionAsync();
+        try
+        {
+            await db.Database.ExecuteSqlRawAsync(sql);
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
+        }
     }
 
     public async Task InitializeAsync()
