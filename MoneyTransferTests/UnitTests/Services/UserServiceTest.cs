@@ -79,25 +79,26 @@ public class UserServiceTest
     public void Add_HashesPassword_AndReturnsDto()
     {
         // Arrange
-        var user = new User
+        var createDto = new MoneyTransfer.Dto.UserRequestDto
         {
-            Id = Guid.NewGuid(), 
-            FirstName = "Firstname", 
-            LastName = "Lastname", 
-            EmailAddress = "firstname.lastname@example.com", 
-            PhoneNumber = "01234567890", 
+            FirstName = "Firstname",
+            LastName = "Lastname",
+            EmailAddress = "firstname.lastname@example.com",
+            PhoneNumber = "01234567890",
             Password = "password"
         };
-        _repoMock.Setup(r => r.Add(It.IsAny<User>()));
+        User? capturedUser = null;
+        _repoMock.Setup(r => r.Add(It.IsAny<User>())).Callback<User>(u => capturedUser = u);
         _repoMock.Setup(r => r.SaveChanges());
         
         // Act
-        var dto = _service.Add(user);
+        var dto = _service.Add(createDto);
 
         // Assert
-        Assert.Equal(user.Id, dto.Id);
-        Assert.NotEqual("password", user.Password); // Password should be hashed
-        _repoMock.Verify(r => r.Add(It.Is<User>(u => u.Id == user.Id)), Times.Once);
+        Assert.NotNull(capturedUser);
+        Assert.Equal(capturedUser!.Id, dto.Id);
+        Assert.NotEqual("password", capturedUser.Password); // Password should be hashed
+        _repoMock.Verify(r => r.Add(It.IsAny<User>()), Times.Once);
         _repoMock.Verify(r => r.SaveChanges(), Times.Once);
     }
 
@@ -115,24 +116,24 @@ public class UserServiceTest
             PhoneNumber = "01234567890", 
             Password = "password"
         };
-        var updated = new User
+        var updatedDto = new MoneyTransfer.Dto.UserRequestDto
         {
-            FirstName = "Someone", 
-            LastName = "Else", 
-            EmailAddress = "someone.else@example.com", 
-            PhoneNumber = "09876543210", 
+            FirstName = "Someone",
+            LastName = "Else",
+            EmailAddress = "someone.else@example.com",
+            PhoneNumber = "09876543210",
             Password = "new_password"
         };
-        _repoMock.Setup(r => r.GetById(id)).Returns(user);
-        _repoMock.Setup(r => r.Update(user));
-        _repoMock.Setup(r => r.SaveChanges());
-        
-        // Act
-        var dto = _service.Update(id, updated);
+         _repoMock.Setup(r => r.GetById(id)).Returns(user);
+         _repoMock.Setup(r => r.Update(user));
+         _repoMock.Setup(r => r.SaveChanges());
+         
+         // Act
+        var dto = _service.Update(id, updatedDto);
 
         // Assert
         Assert.NotNull(dto);
-        Assert.Equal(updated.FirstName, dto!.FirstName);
+        Assert.Equal(updatedDto.FirstName, dto!.FirstName);
         Assert.NotEqual("new_password", user.Password); // Password should be hashed
         _repoMock.Verify(r => r.Update(user), Times.Once);
         _repoMock.Verify(r => r.SaveChanges(), Times.Once);
@@ -143,12 +144,12 @@ public class UserServiceTest
     {
         // Arrange
         _repoMock.Setup(r => r.GetById(It.IsAny<Guid>())).Returns((User?)null);
-        var updated = new User
+        var updated = new MoneyTransfer.Dto.UserRequestDto
         {
-            FirstName = "Sonmeone", 
-            LastName = "Else", 
-            EmailAddress = "someone.else@example.com", 
-            PhoneNumber = "09876543210", 
+            FirstName = "Sonmeone",
+            LastName = "Else",
+            EmailAddress = "someone.else@example.com",
+            PhoneNumber = "09876543210",
             Password = "new_password"
         };
 

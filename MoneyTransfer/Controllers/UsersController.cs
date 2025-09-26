@@ -29,21 +29,17 @@ public class UsersController(IUserService userService) : ControllerBase
     }
 
     [HttpPost]
-    public ActionResult<UserDto> Create(User user)
+    public ActionResult<UserDto> Create(MoneyTransfer.Dto.UserRequestDto createDto)
     {
-        user.Id = Guid.NewGuid();
-        var dto = userService.Add(user);
-        
+        var dto = userService.Add(createDto);
         return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
     }
 
     [HttpPut("{id:guid}")]
-    public IActionResult Update(Guid id, User updatedUser)
+    public IActionResult Update(Guid id, MoneyTransfer.Dto.UserRequestDto updateDto)
     {
-        var dto = userService.Update(id, updatedUser);
-        
+        var dto = userService.Update(id, updateDto);
         if (dto == null) return NotFound();
-        
         return NoContent();
     }
 

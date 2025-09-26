@@ -9,7 +9,7 @@ public interface IUserService
 {
     IEnumerable<UserDto> GetAll();
     UserDto? GetById(Guid id);
-    UserDto Add(User user);
-    UserDto? Update(Guid id, User updatedUser);
+    UserDto Add(MoneyTransfer.Dto.UserRequestDto userDto);
+    UserDto? Update(Guid id, MoneyTransfer.Dto.UserRequestDto updatedUserDto);
     void Delete(Guid id);
 }

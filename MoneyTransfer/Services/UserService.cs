@@ -34,8 +34,17 @@ public class UserService(IUserRepository repository) : IUserService
         };
     }
 
-    public UserDto Add(User user)
+    public UserDto Add(MoneyTransfer.Dto.UserRequestDto userDto)
     {
+        var user = new User
+        {
+            Id = Guid.NewGuid(),
+            FirstName = userDto.FirstName,
+            LastName = userDto.LastName,
+            EmailAddress = userDto.EmailAddress,
+            Password = userDto.Password,
+            PhoneNumber = userDto.PhoneNumber
+        };
         user.Password = HashPassword(user.Password);
         repository.Add(user);
         repository.SaveChanges();
@@ -49,15 +58,15 @@ public class UserService(IUserRepository repository) : IUserService
         };
     }
 
-    public UserDto? Update(Guid id, User updatedUser)
+    public UserDto? Update(Guid id, MoneyTransfer.Dto.UserRequestDto updatedUserDto)
     {
         var user = repository.GetById(id);
         if (user == null) return null;
-        user.FirstName = updatedUser.FirstName;
-        user.LastName = updatedUser.LastName;
-        user.EmailAddress = updatedUser.EmailAddress;
-        user.Password = HashPassword(updatedUser.Password);
-        user.PhoneNumber = updatedUser.PhoneNumber;
+        user.FirstName = updatedUserDto.FirstName;
+        user.LastName = updatedUserDto.LastName;
+        user.EmailAddress = updatedUserDto.EmailAddress;
+        user.Password = HashPassword(updatedUserDto.Password);
+        user.PhoneNumber = updatedUserDto.PhoneNumber;
         repository.Update(user);
         repository.SaveChanges();
         return new UserDto
