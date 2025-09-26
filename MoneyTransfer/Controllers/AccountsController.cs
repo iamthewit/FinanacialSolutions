@@ -27,25 +27,46 @@ public class AccountsController(IAccountService accountService) : ControllerBase
     [HttpPost]
     public ActionResult<AccountDto> Create(Account account)
     {
-        account.Id = Guid.NewGuid();
-        var dto = accountService.Add(account);
-        return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
+        try
+        {
+            account.Id = Guid.NewGuid();
+            var dto = accountService.Add(account);
+            return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     [HttpPut("{id:guid}")]
     public IActionResult Update(Guid id, Account updatedAccount)
     {
-        var dto = accountService.Update(id, updatedAccount);
-        if (dto == null) return NotFound();
-        return NoContent();
+        try
+        {
+            var dto = accountService.Update(id, updatedAccount);
+            if (dto == null) return NotFound();
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     [HttpPatch("{id:guid}")]
     public IActionResult UpdatePartial(Guid id, [FromBody] AccountPatchDto accountPatchDto)
     {
-        var updated = accountService.UpdatePartial(id, accountPatchDto);
-        if (!updated) return NotFound();
-        return NoContent();
+        try
+        {
+            var updated = accountService.UpdatePartial(id, accountPatchDto);
+            if (!updated) return NotFound();
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     [HttpDelete("{id:guid}")]

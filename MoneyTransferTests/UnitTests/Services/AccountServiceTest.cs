@@ -10,12 +10,14 @@ namespace MoneyTransferTests.UnitTests.Services;
 public class AccountServiceTest
 {
     private readonly Mock<IAccountRepository> _repoMock;
+    private readonly Mock<IUserRepository> _userRepoMock;
     private readonly AccountService _service;
 
     public AccountServiceTest()
     {
         _repoMock = new Mock<IAccountRepository>();
-        _service = new AccountService(_repoMock.Object);
+        _userRepoMock = new Mock<IUserRepository>();
+        _service = new AccountService(_repoMock.Object, _userRepoMock.Object);
     }
 
     [Fact]
@@ -84,6 +86,8 @@ public class AccountServiceTest
             AccountType = AccountType.Personal,
             UserId = Guid.NewGuid()
         };
+        // Ensure user exists
+        _userRepoMock.Setup(u => u.GetById(account.UserId)).Returns(new User { Id = account.UserId, FirstName = "Test", LastName = "User", EmailAddress = "t@example.com", Password = "secret123", PhoneNumber = "+10000000000" });
         _repoMock.Setup(r => r.Add(It.IsAny<Account>()));
         _repoMock.Setup(r => r.SaveChanges());
 
@@ -115,6 +119,8 @@ public class AccountServiceTest
             UserId = Guid.NewGuid()
         };
         _repoMock.Setup(r => r.GetById(id)).Returns(account);
+        // Ensure user exists for updated.UserId
+        _userRepoMock.Setup(u => u.GetById(updated.UserId)).Returns(new User { Id = updated.UserId, FirstName = "Test", LastName = "User", EmailAddress = "t@example.com", Password = "secret123", PhoneNumber = "+10000000000" });
         _repoMock.Setup(r => r.Update(account));
         _repoMock.Setup(r => r.SaveChanges());
 

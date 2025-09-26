@@ -5,7 +5,7 @@ using MoneyTransfer.Models;
 
 namespace MoneyTransfer.Services;
 
-public class AccountService(IAccountRepository repository) : IAccountService
+public class AccountService(IAccountRepository repository, IUserRepository userRepository) : IAccountService
 {
     public IEnumerable<AccountDto> GetAll()
     {
@@ -34,6 +34,10 @@ public class AccountService(IAccountRepository repository) : IAccountService
 
     public AccountDto Add(Account account)
     {
+        // Ensure the referenced user exists
+        var user = userRepository.GetById(account.UserId);
+        if (user == null) throw new ArgumentException("Referenced user does not exist.", nameof(account.UserId));
+
         repository.Add(account);
         repository.SaveChanges();
         return new AccountDto
@@ -49,6 +53,9 @@ public class AccountService(IAccountRepository repository) : IAccountService
     {
         var account = repository.GetById(id);
         if (account == null) return null;
+        // If the update changes the user, ensure the new user exists
+        var user = userRepository.GetById(updatedAccount.UserId);
+        if (user == null) throw new ArgumentException("Referenced user does not exist.", nameof(updatedAccount.UserId));
         account.AccountBalance = updatedAccount.AccountBalance;
         account.AccountType = updatedAccount.AccountType;
         account.UserId = updatedAccount.UserId;
@@ -73,7 +80,11 @@ public class AccountService(IAccountRepository repository) : IAccountService
         if (accountPatchDto.AccountType.HasValue)
             account.AccountType = accountPatchDto.AccountType.Value;
         if (accountPatchDto.UserId.HasValue)
+        {
+            var user = userRepository.GetById(accountPatchDto.UserId.Value);
+            if (user == null) throw new ArgumentException("Referenced user does not exist.", nameof(accountPatchDto.UserId));
             account.UserId = accountPatchDto.UserId.Value;
+        }
 
         repository.Update(account);
         repository.SaveChanges();
